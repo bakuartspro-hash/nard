@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07060b">
+  <title>Artyom Nərd</title>
+  <link rel="icon" href="assets/icons/crown.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Главный экран (лобби). Клик «Играть» разрешает браузеру проигрывать звук -->
+  <section class="lobby" id="start" aria-label="Главный экран">
+    <header class="top">
+      <div class="logo"><img src="assets/icons/crown.svg" alt="">Artyom Nərd</div>
+      <nav class="top__nav">
+        <span class="tab tab--active"><img src="assets/icons/dice.svg" alt="">Играть</span>
+        <button type="button" class="tab" data-soon="Турниры">Турниры</button>
+        <button type="button" class="tab" data-soon="Рейтинг">Рейтинг</button>
+        <button type="button" class="tab" data-soon="Магазин">Магазин</button>
+        <button type="button" class="tab" data-open="rules">Правила</button>
+      </nav>
+      <span></span>
+    </header>
+
+    <!-- зал: столы создаёт script.js -->
+    <section class="hall card" aria-label="Игровые столы">
+      <div class="hall__me">
+        <img class="me" src="assets/avatars/anonymous.svg" alt="">
+        <p><b id="lobby-name">Nəriman</b><small>★ <span id="lobby-wins">0</span> побед</small></p>
+        <button type="button" class="btn btn--primary" id="btn-start"><img src="assets/icons/dice.svg" alt="">Быстрая игра</button>
+      </div>
+      <p class="hall__title">Столы <small id="hall-count"></small></p>
+      <div class="hall__tables" id="tables"></div>
+    </section>
+
+    <nav class="bottom">
+      <button type="button" class="tab tab--active" data-open="players">Игроки</button>
+      <button type="button" class="tab" data-open="settings">Настройки</button>
+      <button type="button" class="tab" data-open="stats"><img src="assets/icons/stats.svg" alt="">Статистика</button>
+    </nav>
+    <div class="lobby__toast" id="lobby-toast" role="status"></div>
+  </section>
+
+  <header class="top">
+    <div class="logo"><img src="assets/icons/crown.svg" alt="">Artyom Nərd</div>
+    <nav class="top__nav">
+      <span class="tab tab--active"><img src="assets/icons/dice.svg" alt="">Игра</span>
+      <button type="button" class="tab" data-open="stats"><img src="assets/icons/stats.svg" alt="">Статистика</button>
+      <button type="button" class="tab" data-open="rules"><img src="assets/icons/rules.svg" alt="">Правила</button>
+    </nav>
+    <div class="top__tools">
+      <button type="button" class="tool" id="btn-sound" title="Звук" aria-label="Звук"><img src="assets/icons/sound-on.svg" alt=""></button>
+      <button type="button" class="tool" id="btn-full" title="Во весь экран" aria-label="Во весь экран"><img src="assets/icons/fullscreen.svg" alt=""></button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="card player" id="card-bot">
+      <span class="player__pic"><img id="bot-avatar" src="assets/avatars/anonymous.svg" alt=""></span>
+      <span class="player__name" id="bot-name">…</span>
+      <p class="player__meta"><i class="chip chip--bot"></i>★ <b id="score-bot">0</b> побед</p>
+      <p class="badge" id="bot-level"></p>
+      <div class="timer"><b id="time-bot">00:00</b><span><i id="bar-bot"></i></span></div>
+      <p class="player__off">Снято: <b id="off-bot">0</b> из 15</p>
+    </aside>
+
+    <!-- Игровая доска: створки, пункты, кости и фишки создаёт script.js -->
+    <section class="frame" aria-label="Игровая доска">
+      <div class="board" id="board">
+        <div class="dice" id="dice"></div>
+        <!-- розыгрыш первого хода -->
+        <div id="opening" hidden></div>
+      </div>
+        <!-- появляются на доске после броска, только в ваш ход -->
+        <div class="move-actions" id="move-actions" hidden>
+          <button type="button" class="act act--ok" id="btn-confirm" disabled><img src="assets/icons/check.svg" alt="">Подтвердить</button>
+          <button type="button" class="act act--back" id="btn-undo" disabled><img src="assets/icons/undo.svg" alt="">Назад</button>
+        </div>
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </section>
+
+    <aside class="side">
+      <div class="card player" id="card-player">
+        <span class="player__pic"><img src="assets/avatars/anonymous.svg" alt=""></span>
+        <input class="player__name" id="player-name" maxlength="14" aria-label="Имя игрока">
+        <p class="player__meta"><i class="chip chip--player"></i>★ <b id="score-player">0</b> побед</p>
+        <div class="timer"><b id="time-player">00:00</b><span><i id="bar-player"></i></span></div>
+        <p class="player__off">Снято: <b id="off-player">0</b> из 15</p>
+      </div>
+      <div class="card actions">
+        <p class="turn" id="turn" aria-live="polite">Ваш ход</p>
+        <button type="button" class="btn" id="btn-resign"><img src="assets/icons/undo.svg" alt=""><span>Сдаться</span></button>
+        <button type="button" class="btn" id="btn-exit"><img src="assets/icons/exit.svg" alt="">Выйти</button>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Соперники -->
+  <div class="modal" id="players" hidden>
+    <article class="modal__card" role="dialog" aria-modal="true" aria-labelledby="players-title">
+      <h2 id="players-title">Игроки</h2>
+      <p class="hint">1000 игроков разного уровня: от 30% до 90%. Чтобы сыграть, сядьте за любой стол со свободным местом.</p>
+      <ul class="roster" id="roster"></ul>
+      <p class="hint" id="roster-count"></p>
+      <button type="button" class="btn" id="roster-more">Показать ещё</button>
+      <div class="modal__actions"><button type="button" class="btn btn--primary" data-close>Закрыть</button></div>
+    </article>
+  </div>
+
+  <!-- Настройки -->
+  <div class="modal" id="settings" hidden>
+    <article class="modal__card" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <h2 id="settings-title">Настройки</h2>
+      <label class="field">Ваше имя<input id="settings-name" maxlength="14"></label>
+      <div class="modal__actions">
+        <button type="button" class="btn" id="settings-sound">Звук включён</button>
+        <button type="button" class="btn" id="settings-full">Во весь экран</button>
+        <button type="button" class="btn btn--primary" data-close>Готово</button>
+      </div>
+    </article>
+  </div>
+
+  <!-- Статистика -->
+  <div class="modal" id="stats" hidden>
+    <article class="modal__card" role="dialog" aria-modal="true" aria-labelledby="stats-title">
+      <h2 id="stats-title">Статистика</h2>
+      <dl class="stats">
+        <div><dt>Партий</dt><dd id="stat-total">0</dd></div>
+        <div><dt>Ваши победы</dt><dd id="stat-wins">0</dd></div>
+        <div><dt>Победы соперников</dt><dd id="stat-losses">0</dd></div>
+        <div><dt>Ничьи</dt><dd id="stat-draws">0</dd></div>
+        <div><dt>Доля ваших побед</dt><dd id="stat-rate">—</dd></div>
+      </dl>
+      <div class="modal__actions">
+        <button type="button" class="btn" id="btn-score-reset">Сбросить счёт</button>
+        <button type="button" class="btn btn--primary" data-close>Закрыть</button>
+      </div>
+    </article>
+  </div>
+
+  <!-- Правила -->
+  <div class="modal" id="rules" hidden>
+    <article class="modal__card" role="dialog" aria-modal="true" aria-labelledby="rules-title">
+      <h2 id="rules-title">Правила длинных нард</h2>
+      <ul>
+        <li>У каждого 15 фишек, все стоят на «голове». Обе стороны движутся против часовой стрелки.</li>
+        <li>Ваша «голова» — справа вверху, дом — справа внизу.</li>
+        <li>Ходите на число очков каждой кости. При дубле — четыре хода.</li>
+        <li>Нельзя вставать на пункт, занятый хотя бы одной фишкой соперника.</li>
+        <li>С «головы» за ход снимается одна фишка. Исключение: на первом ходу при дублях 3-3, 4-4 и 6-6 можно снять две.</li>
+        <li>Нельзя выстроить шесть фишек подряд, если перед этим заграждением нет ни одной фишки соперника.</li>
+        <li>Нужно использовать обе кости; если можно только одну — большую.</li>
+        <li>Если при снятии фишек выбора нет, игра снимает их сама.</li>
+        <li>Когда все фишки в доме, их можно выбрасывать. Большей костью снимают самую дальнюю фишку.</li>
+        <li><b>Победа</b> — первым вывести все фишки. <b>Марс</b> — соперник не вывел ни одной.</li>
+        <li><b>Ничья</b> — начинавший партию закончил первым, а соперник следующим ходом тоже вывел все фишки.</li>
+      </ul>
+      <p class="hint">Партию начинает тот, у кого на одной кости выпало больше; при равенстве бросок повторяется. Кости бросаются автоматически. Перетащите фишку на подсвеченный пункт (или на жёлоб справа, чтобы снять её). «Назад» отменяет шаг, «Подтвердить» завершает ход.</p>
+      <div class="modal__actions">
+        <button type="button" class="btn btn--primary" data-close>Понятно</button>
+      </div>
+    </article>
+  </div>
+
+  <!-- Окно результата: вид и анимация зависят от класса result--* -->
+  <div class="result" id="result" hidden>
+    <div class="confetti" id="confetti" aria-hidden="true"></div>
+    <article class="result__card" role="dialog" aria-modal="true" aria-labelledby="result-title">
+      <div class="result__emblem">
+        <img class="result__star result__star--left" src="assets/icons/star.svg" alt="">
+        <img class="result__icon" id="result-icon" src="assets/icons/trophy.svg" alt="">
+        <img class="result__star result__star--right" src="assets/icons/star.svg" alt="">
+      </div>
+      <h2 id="result-title"></h2>
+      <p id="result-text"></p>
+      <div class="result__stage" id="result-stage" aria-hidden="true"></div>
+      <div class="modal__actions">
+        <button type="button" class="btn" id="btn-result-new">Новая игра</button>
+        <button type="button" class="btn btn--primary" id="btn-again">Сыграть ещё раз</button>
+      </div>
+    </article>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
